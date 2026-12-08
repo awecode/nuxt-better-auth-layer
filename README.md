@@ -6,25 +6,24 @@ Nuxt layer providing magic link authentication with better-auth.
 
 ### Install layer and dependencies
 
+Pin a release tag (the latest is listed under [Releases](https://github.com/awecode/nuxt-better-auth-layer/tags)). Without a tag, the app follows `main` and changes on its next build.
+
 ```ts
 export default defineNuxtConfig({
-  extends: ['github:awecode/nuxt-better-auth-layer'],
+  extends: ['github:awecode/nuxt-better-auth-layer#vX.Y.Z'],
 })
 ```
 
-```bash
-pnpm install better-auth aws4fetch
-```
-
-`server/utils/auth.ts` imports from the app root with Nuxt's `~~` alias (`~~/server/utils/db`), so the same layer works from GitHub and from a local `layers/auth` folder.
-
-To vendor a copy you can edit in place:
+Nuxt downloads the layer but does not install its dependencies, so the app installs them, plus the better-auth CLI for the schema:
 
 ```bash
-pnpx giget gh:awecode/nuxt-better-auth-layer layers/auth
+pnpm add better-auth aws4fetch defu ufo
+pnpm add -D auth
 ```
 
-Nuxt registers `layers/*` on its own.
+Upgrade by bumping the tag. Do not edit the downloaded copy in `node_modules/.c12/`, and do not vendor the layer into the app: a vendored copy misses layer fixes. If the extension points below cannot do something, change the layer here and release a new tag.
+
+`server/utils/auth.ts` imports from the app root with Nuxt's `~~` alias (`~~/server/utils/db`), so the same layer also works from a local checkout while developing the layer itself.
 
 ### Configure better-auth
 
@@ -155,6 +154,12 @@ Import the layer source file from your `app/assets/css/main.css` so Tailwind sca
 ### Configure environment variables
 
 ```bash
+# better-auth (required). better-auth reads these directly, so they have no NUXT_ prefix.
+# Set the secret as a secret (on Cloudflare: a Worker secret), never a plain variable.
+BETTER_AUTH_SECRET=a_long_random_string
+# Public origin, used in magic links. Falls back to NUXT_PUBLIC_BASE_URL; never the request host.
+BETTER_AUTH_URL=https://example.com
+
 # SES Configuration (required for production for sending emails)
 NUXT_SES_REGION=us-east-1
 NUXT_SES_ACCESS_KEY_ID=your_access_key_id
