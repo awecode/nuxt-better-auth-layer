@@ -1,7 +1,19 @@
 {
   "name": "nuxt-better-auth-layer",
+  "version": "1.1.4",
   "type": "module",
   "private": true,
+  "bin": {
+    "nuxt-better-auth-generate": "./bin/auth-generate.mjs"
+  },
+  "files": [
+    "app",
+    "bin",
+    "server",
+    "shared",
+    "nuxt.config.ts",
+    "README.md"
+  ],
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest"

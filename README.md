@@ -6,22 +6,29 @@ Nuxt layer providing magic link authentication with better-auth.
 
 ### Install layer and dependencies
 
-Pin a release tag (the latest is listed under [Releases](https://github.com/awecode/nuxt-better-auth-layer/tags)). Without a tag, the app follows `main` and changes on its next build.
-
-```ts
-export default defineNuxtConfig({
-  extends: ['github:awecode/nuxt-better-auth-layer#vX.Y.Z'],
-})
-```
-
-Nuxt downloads the layer but does not install its dependencies, so the app installs them, plus the better-auth CLI for the schema:
+Pin a release tag (the latest is listed under [Releases](https://github.com/awecode/nuxt-better-auth-layer/tags)). Install the layer as a normal dependency so its CLI bin is on PATH, then extend it by package name (not `github:` in `extends`, which drops the layer under `.c12` with no bin link):
 
 ```bash
+pnpm add github:awecode/nuxt-better-auth-layer#vX.Y.Z
 pnpm add better-auth aws4fetch defu ufo
 pnpm add -D auth
 ```
 
-Upgrade by bumping the tag. Do not edit the downloaded copy in `node_modules/.c12/`, and do not vendor the layer into the app: a vendored copy misses layer fixes. If the extension points below cannot do something, change the layer here and release a new tag.
+```ts
+import { realpathSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// Bare `extends: ['nuxt-better-auth-layer']` fails under pnpm. Extend the
+// installed path; realpathSync so the layer's ~/ aliases match Vite's files.
+const authLayer = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), 'node_modules/nuxt-better-auth-layer'))
+
+export default defineNuxtConfig({
+  extends: [authLayer],
+})
+```
+
+Upgrade by bumping the tag in `package.json` and reinstalling. Do not edit the copy under `node_modules`, and do not vendor the layer into the app: a vendored copy misses layer fixes. If the extension points below cannot do something, change the layer here and release a new tag.
 
 `server/utils/auth.ts` imports from the app root with Nuxt's `~~` alias (`~~/server/utils/db`), so the same layer also works from a local checkout while developing the layer itself.
 
@@ -111,19 +118,27 @@ Install the better-auth CLI (the `auth` package) as a dev dependency, so its ver
 pnpm add -D auth
 ```
 
-Add the scripts (`db:*` match the `nuxt-database` skill):
+Add the scripts (`db:*` match the `nuxt-database` skill). `nuxt-better-auth-generate` is this layer's bin: it points `auth generate` at the layer's own `server/utils/auth.ts`, so the app never hard-codes a `.c12` path. Pass an output path if you do not use `server/db/auth-schema.ts`:
 
 ```json
 {
   "scripts": {
-    "auth:generate": "auth generate --config layers/auth/server/utils/auth.ts --output server/db/auth-schema.ts --yes && eslint --fix server/db/auth-schema.ts",
+    "auth:generate": "nuxt-better-auth-generate",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   }
 }
 ```
 
-Point `--config` at this layer's `server/utils/auth.ts` (`layers/auth/...` for a local copy, or the downloaded layer under `node_modules/.c12` for a GitHub extend). The CLI loads `.env` and needs `NUXT_DATABASE_URL` (and `NUXT_AUTH_DB_PROVIDER` for SQLite), plus `BETTER_AUTH_URL` or `NUXT_PUBLIC_BASE_URL`.
+```json
+{
+  "scripts": {
+    "auth:generate": "nuxt-better-auth-generate server/db/auth_schema.ts"
+  }
+}
+```
+
+The CLI loads `.env` and needs `NUXT_DATABASE_URL` (and `NUXT_AUTH_DB_PROVIDER` for SQLite), plus `BETTER_AUTH_URL` or `NUXT_PUBLIC_BASE_URL`.
 
 The generated tables belong to the app, not the layer: they depend on the app's `NUXT_AUTH_DB_PROVIDER` and the plugins in its `server/auth.options.ts`. Re-export them from `server/db/schema.ts`:
 
@@ -134,7 +149,7 @@ export * from './auth-schema'
 Then generate and apply the migration:
 
 ```bash
-pnpm auth:generate  # writes the better-auth tables to server/db/auth-schema.ts
+pnpm auth:generate  # writes the better-auth tables (default: server/db/auth-schema.ts)
 pnpm db:generate    # drizzle-kit compares the schema with past migrations and writes a new SQL migration
 pnpm db:migrate     # applies pending migrations to NUXT_DATABASE_URL
 ```
