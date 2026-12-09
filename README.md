@@ -302,6 +302,14 @@ Throws a 401 Unauthorized error if the user is not authenticated. Use this for m
 ### `requireAdmin(event)`
 Throws a 401 Unauthorized error if not authenticated, or 403 Forbidden if the user doesn't have admin role.
 
+## CDN Caching
+
+When a request carries a session cookie, the layer puts that user (email, role) into the SSR payload, and your API routes may return their data. A CDN must never store such a response, or the next visitor gets it.
+
+The layer enforces this for every response: on a request with a session cookie, a Nitro `beforeResponse` hook removes `Cloudflare-CDN-Cache-Control`, `CDN-Cache-Control` and `Cache-Tag`, and sets `Cache-Control: private, no-store`. Guest responses keep whatever cache headers the app set, so public pages and APIs can still be edge cached.
+
+Do not rely on CDN rules that cache by URL alone (for example a Cloudflare "Cache Everything" rule) for routes that render auth state: they ignore these headers.
+
 ## API Route Protection
 
 ### Route Protection via Nuxt Config
