@@ -132,7 +132,8 @@ const signInWithGoogle = async () => {
     provider: 'google',
     callbackURL: redirectTo.value || auth.redirectUserTo,
     newUserCallbackURL: redirectTo.value || auth.redirectNewUserTo || auth.redirectUserTo,
-    errorCallbackURL: auth.redirectErrorTo,
+    // The error page names the provider if sign-in fails
+    errorCallbackURL: `${auth.redirectErrorTo}?provider=google`,
   })
   if (error) {
     errorMessage.value = error.message || 'Failed to start Google login'
