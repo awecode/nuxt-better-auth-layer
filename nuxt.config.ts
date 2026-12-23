@@ -15,7 +15,9 @@ export default defineNuxtConfig({
       allowedEmails: process.env.NUXT_AUTH_ALLOWED_EMAILS || '',
       adminEmails: process.env.NUXT_AUTH_ADMIN_EMAILS || '',
       authenticatedOnlyApiRoutes: process.env.NUXT_AUTH_AUTHENTICATED_ONLY_API_ROUTES || '',
-      adminOnlyApiRoutes: process.env.NUXT_AUTH_ADMIN_ONLY_API_ROUTES || '',
+      // Not '' here: that would override the routes another layer protects. The
+      // module below fills in '' when nothing sets it.
+      adminOnlyApiRoutes: process.env.NUXT_AUTH_ADMIN_ONLY_API_ROUTES || undefined,
       // Copies of the two settings above as set in nuxt.config (filled at build
       // time, see the nitro:config hook). The middleware uses them when the env
       // var is empty.
@@ -56,6 +58,10 @@ export default defineNuxtConfig({
     },
   },
   modules: [
+    // The env var is only read at runtime if the key exists, so it can't stay undefined.
+    (_options, nuxt) => {
+      nuxt.options.runtimeConfig.auth.adminOnlyApiRoutes ??= ''
+    },
     // #auth-options is the app's server/auth.options.ts (extra better-auth
     // plugins, hooks and options), or the layer's empty default.
     // #auth-client-options is the app's app/auth.client.options.ts (extra
