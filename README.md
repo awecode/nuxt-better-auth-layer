@@ -202,7 +202,7 @@ NUXT_PUBLIC_AUTH_GOOGLE_LOGIN=true
 
 # API route protection (optional - see below)
 NUXT_AUTH_AUTHENTICATED_ONLY_API_ROUTES=/api/user,/api/profile
-NUXT_AUTH_ADMIN_ONLY_API_ROUTES=/api/admin,/api/management
+NUXT_AUTH_ADMIN_ONLY_API_ROUTES=/api/admin,/api/autoadmin
 
 # Auth redirects (optional - defaults provided)
 NUXT_PUBLIC_AUTH_REDIRECT_USER_TO=/
@@ -321,13 +321,13 @@ export default defineNuxtConfig({
   runtimeConfig: {
     auth: {
         authenticatedOnlyApiRoutes: '/api/user,/api/profile',
-        adminOnlyApiRoutes: '/api/admin,/api/superadmin',
+        adminOnlyApiRoutes: '/api/admin,/api/autoadmin',
       },
   },
 })
 ```
 
- - You can also use the `NUXT_AUTH_AUTHENTICATED_ONLY_API_ROUTES` and `NUXT_AUTH_ADMIN_ONLY_API_ROUTES` environment variables to set the routes. A non-empty variable replaces the routes from nuxt config. An empty one is ignored, so it can't open them.
+ - You can also use the `NUXT_AUTH_AUTHENTICATED_ONLY_API_ROUTES` and `NUXT_AUTH_ADMIN_ONLY_API_ROUTES` environment variables to set the routes. A non-empty variable replaces the whole list from nuxt config, so include every route that must stay protected, such as `/api/autoadmin`. An empty one is ignored, so it can't open them.
  - If another layer sets `adminOnlyApiRoutes`, those routes stay admin only. To let other roles in, set `adminOnlyApiRoutes: ''` in your app's own nuxt config.
  - Protecting `/api/user` will also protect `/api/user` and anything under it like `/api/user/profile` and `/api/user/settings` but won't protect something like `/api/user-registration`.
 
